@@ -72,11 +72,11 @@ const modifierKeys = {
     description: 'Open Spotlight if left_command is pressed alone'
   },
 
-  // Right Command: Acts as Shift+Ctrl+Option (for app launcher)
+  // Right Command: Tap to enter launcher mode
   rightCommand: {
     from: 'right_command',
-    hold: { keyCode: 'left_shift', modifiers: ['left_control', 'left_option'] },
-    description: 'Right Command acts as Shift+Ctrl+Option for app launcher'
+    hold: 'right_command',  // Pass through when held with other keys
+    description: 'Right Command tap enters launcher mode'
   }
 };
 
@@ -202,11 +202,13 @@ const appSpecificActions = {
 };
 
 // ============================================================================
-// RIGHT COMMAND LAUNCHER - Shift+Ctrl+Option + key app launcher
+// RIGHT COMMAND LAUNCHER - Modal launcher mode
 // ============================================================================
 
 const rightCommandLauncher = {
-  description: 'Right Command (Shift+Ctrl+Opt) + Key → Launch Apps',
+  triggerKey: 'right_command',
+  timeout: 5000,  // milliseconds
+  description: 'Right Command Launcher Mode',
   apps: {
     f: 'Firefox',
     s: 'Slack',

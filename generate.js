@@ -131,6 +131,11 @@ function generateModifierKeyRules() {
   const rules = [];
 
   Object.entries(config.modifierKeys).forEach(([name, modKey]) => {
+    // Skip rightCommand if it's handled by launcher mode
+    if (config.rightCommandLauncher && modKey.from === config.rightCommandLauncher.triggerKey) {
+      return;
+    }
+
     const manipulator = {
       type: 'basic',
       from: {
@@ -276,36 +281,74 @@ function generateAppSpecificRules() {
 }
 
 /**
- * Generate right command launcher rules
+ * Generate right command launcher rules (modal mode)
  */
 function generateRightCommandLauncherRules() {
-  const rules = [];
-
   if (!config.rightCommandLauncher) {
-    return rules;
+    return [];
   }
 
-  const manipulators = [];
+  // All manipulators must be in ONE rule for variables to work
+  const allManipulators = [];
 
+  // Trigger: Right Command tap enters launcher mode
+  allManipulators.push({
+    type: 'basic',
+    from: {
+      key_code: config.rightCommandLauncher.triggerKey
+    },
+    to: [{
+      set_variable: {
+        name: 'launcher_mode',
+        value: 1
+      }
+    }],
+    to_delayed_action: {
+      to_if_invoked: [
+        { set_variable: { name: 'launcher_mode', value: 0 } }
+      ]
+    },
+    parameters: {
+      'basic.to_delayed_action_delay_milliseconds': config.rightCommandLauncher.timeout
+    }
+  });
+
+  // App launcher keys
   Object.entries(config.rightCommandLauncher.apps).forEach(([key, appName]) => {
-    manipulators.push({
+    allManipulators.push({
       type: 'basic',
       from: {
-        key_code: key,
-        modifiers: { mandatory: ['shift', 'control', 'option'] }
+        key_code: key
       },
       to: [{
         shell_command: `open -a '${appName}'`
-      }]
+      }, {
+        set_variable: { name: 'launcher_mode', value: 0 }
+      }],
+      conditions: [
+        { type: 'variable_if', name: 'launcher_mode', value: 1 }
+      ]
     });
   });
 
-  rules.push({
-    description: config.rightCommandLauncher.description,
-    manipulators
+  // Escape to cancel
+  allManipulators.push({
+    type: 'basic',
+    from: {
+      key_code: 'escape'
+    },
+    to: [{
+      set_variable: { name: 'launcher_mode', value: 0 }
+    }],
+    conditions: [
+      { type: 'variable_if', name: 'launcher_mode', value: 1 }
+    ]
   });
 
-  return rules;
+  return [{
+    description: config.rightCommandLauncher.description,
+    manipulators: allManipulators
+  }];
 }
 
 // ============================================================================
@@ -316,11 +359,11 @@ function generate() {
   console.log('🔧 Generating Karabiner config...\n');
 
   const rules = [
+    ...generateRightCommandLauncherRules(),  // Must be first for modal mode variables
     ...generateModifierKeyRules(),
     ...generateSystemShortcutRules(),
     ...generateSemicolonLayerRules(),
-    ...generateAppSpecificRules(),
-    ...generateRightCommandLauncherRules()
+    ...generateAppSpecificRules()
   ];
 
   const karabinerConfig = {
