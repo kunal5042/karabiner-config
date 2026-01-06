@@ -72,11 +72,11 @@ const modifierKeys = {
     description: 'Open Spotlight if left_command is pressed alone'
   },
 
-  // Right Command: Acts as Ctrl+Option (for app launcher)
+  // Right Command: Acts as Shift+Ctrl+Option (for app launcher)
   rightCommand: {
     from: 'right_command',
-    hold: { keyCode: 'left_control', modifiers: ['left_option'] },
-    description: 'Right Command acts as Ctrl+Option for app launcher'
+    hold: { keyCode: 'left_shift', modifiers: ['left_control', 'left_option'] },
+    description: 'Right Command acts as Shift+Ctrl+Option for app launcher'
   }
 };
 
@@ -202,11 +202,11 @@ const appSpecificActions = {
 };
 
 // ============================================================================
-// RIGHT COMMAND LAUNCHER - Ctrl+Option + key app launcher
+// RIGHT COMMAND LAUNCHER - Shift+Ctrl+Option + key app launcher
 // ============================================================================
 
 const rightCommandLauncher = {
-  description: 'Right Command (Ctrl+Opt) + Key → Launch Apps',
+  description: 'Right Command (Shift+Ctrl+Opt) + Key → Launch Apps',
   apps: {
     f: 'Firefox',
     s: 'Slack',

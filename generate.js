@@ -292,7 +292,7 @@ function generateRightCommandLauncherRules() {
       type: 'basic',
       from: {
         key_code: key,
-        modifiers: { mandatory: ['control', 'option'] }
+        modifiers: { mandatory: ['shift', 'control', 'option'] }
       },
       to: [{
         shell_command: `open -a '${appName}'`
