@@ -1,0 +1,15 @@
+{
+  "name": "karabiner-config",
+  "version": "1.0.0",
+  "description": "Maintainable Karabiner-Elements configuration generator",
+  "scripts": {
+    "build": "node generate.js",
+    "watch": "nodemon -w config.js -x 'npm run build'",
+    "backup": "cp ~/.config/karabiner/karabiner.json ~/.config/karabiner/karabiner.json.backup.$(date +%Y%m%d-%H%M%S)"
+  },
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "nodemon": "^3.0.0"
+  }
+}
