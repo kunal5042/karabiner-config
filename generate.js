@@ -120,9 +120,59 @@ function createAppCondition(apps, unless = false) {
   };
 }
 
+/**
+ * Create device condition
+ */
+function createDeviceCondition(device, unless = false) {
+  return {
+    type: unless ? 'device_unless' : 'device_if',
+    identifiers: [{
+      vendor_id: device.vendor_id,
+      product_id: device.product_id
+    }]
+  };
+}
+
 // ============================================================================
 // RULE GENERATORS
 // ============================================================================
+
+/**
+ * Generate Windows-to-Mac keyboard layout mapping rules
+ */
+function generateWindowsToMacRules() {
+  if (!config.windowsToMacMappings) {
+    return [];
+  }
+
+  const manipulators = [];
+  const deviceCondition = createDeviceCondition(config.windowsToMacMappings.device);
+
+  Object.entries(config.windowsToMacMappings.mappings).forEach(([name, mapping]) => {
+    // Skip passthrough mappings (from === to)
+    if (mapping.from === mapping.to) {
+      return;
+    }
+
+    manipulators.push({
+      type: 'basic',
+      from: {
+        key_code: mapping.from,
+        modifiers: { optional: ['any'] }
+      },
+      to: [{
+        key_code: mapping.to
+      }],
+      conditions: [deviceCondition],
+      description: mapping.description
+    });
+  });
+
+  return [{
+    description: config.windowsToMacMappings.description,
+    manipulators
+  }];
+}
 
 /**
  * Generate modifier key rules
@@ -130,6 +180,7 @@ function createAppCondition(apps, unless = false) {
 function generateModifierKeyRules() {
   const rules = [];
 
+  // Generate standard modifier keys
   Object.entries(config.modifierKeys).forEach(([name, modKey]) => {
     // Skip rightCommand if it's handled by launcher mode
     if (config.rightCommandLauncher && modKey.from === config.rightCommandLauncher.triggerKey) {
@@ -159,11 +210,71 @@ function generateModifierKeyRules() {
       manipulator.to_if_alone = [toKeyAction(modKey.tap)];
     }
 
+    // Add device conditions
+    const conditions = [];
+    if (modKey.excludeDevices) {
+      modKey.excludeDevices.forEach(device => {
+        conditions.push(createDeviceCondition(device, true));
+      });
+    }
+    if (modKey.onlyDevices) {
+      modKey.onlyDevices.forEach(device => {
+        conditions.push(createDeviceCondition(device, false));
+      });
+    }
+    if (conditions.length > 0) {
+      manipulator.conditions = conditions;
+    }
+
     rules.push({
       description: modKey.description,
       manipulators: [manipulator]
     });
   });
+
+  // Generate Kinesis-specific modifier keys
+  if (config.kinesisModifierKeys) {
+    Object.entries(config.kinesisModifierKeys).forEach(([name, modKey]) => {
+      const manipulator = {
+        type: 'basic',
+        from: {
+          key_code: modKey.from,
+          modifiers: { optional: ['any'] }
+        }
+      };
+
+      if (modKey.hold) {
+        if (typeof modKey.hold === 'string') {
+          manipulator.to = [{ key_code: modKey.hold }];
+        } else {
+          manipulator.to = [{
+            key_code: modKey.hold.keyCode,
+            modifiers: modKey.hold.modifiers
+          }];
+        }
+      }
+
+      if (modKey.tap) {
+        manipulator.to_if_alone = [toKeyAction(modKey.tap)];
+      }
+
+      // Add device conditions
+      const conditions = [];
+      if (modKey.onlyDevices) {
+        modKey.onlyDevices.forEach(device => {
+          conditions.push(createDeviceCondition(device, false));
+        });
+      }
+      if (conditions.length > 0) {
+        manipulator.conditions = conditions;
+      }
+
+      rules.push({
+        description: modKey.description,
+        manipulators: [manipulator]
+      });
+    });
+  }
 
   return rules;
 }
@@ -291,7 +402,7 @@ function generateRightCommandLauncherRules() {
   // All manipulators must be in ONE rule for variables to work
   const allManipulators = [];
 
-  // Trigger: Right Command tap enters launcher mode
+  // Trigger: Right Command tap enters launcher mode (for Mac keyboards)
   allManipulators.push({
     type: 'basic',
     from: {
@@ -310,21 +421,68 @@ function generateRightCommandLauncherRules() {
     },
     parameters: {
       'basic.to_delayed_action_delay_milliseconds': config.rightCommandLauncher.timeout
-    }
+    },
+    conditions: config.DEVICES.kinesis ? [createDeviceCondition(config.DEVICES.kinesis, true)] : []
   });
 
+  // Trigger: Right Option tap enters launcher mode (for Kinesis)
+  if (config.rightCommandLauncher.kinesisTriggerKey && config.DEVICES.kinesis) {
+    allManipulators.push({
+      type: 'basic',
+      from: {
+        key_code: config.rightCommandLauncher.kinesisTriggerKey
+      },
+      to: [{
+        set_variable: {
+          name: 'launcher_mode',
+          value: 1
+        }
+      }],
+      to_delayed_action: {
+        to_if_invoked: [
+          { set_variable: { name: 'launcher_mode', value: 0 } }
+        ]
+      },
+      parameters: {
+        'basic.to_delayed_action_delay_milliseconds': config.rightCommandLauncher.timeout
+      },
+      conditions: [createDeviceCondition(config.DEVICES.kinesis, false)]
+    });
+  }
+
   // App launcher keys
-  Object.entries(config.rightCommandLauncher.apps).forEach(([key, appName]) => {
+  Object.entries(config.rightCommandLauncher.apps).forEach(([key, appNameOrAction]) => {
+    let action;
+
+    if (typeof appNameOrAction === 'string') {
+      // String = app name, use open command
+      action = { shell_command: `open -a '${appNameOrAction}'` };
+    } else if (appNameOrAction.type === 'shell') {
+      // Shell command object
+      const scriptPath = appNameOrAction.command.startsWith('./')
+        ? path.resolve(__dirname, appNameOrAction.command)
+        : appNameOrAction.command;
+      action = { shell_command: scriptPath };
+    } else if (appNameOrAction.keyCode) {
+      // Object with keyCode = send key combo
+      action = {
+        key_code: appNameOrAction.keyCode,
+        modifiers: appNameOrAction.modifiers || []
+      };
+    } else {
+      // Default fallback
+      action = { shell_command: `open -a '${appNameOrAction}'` };
+    }
+
     allManipulators.push({
       type: 'basic',
       from: {
         key_code: key
       },
-      to: [{
-        shell_command: `open -a '${appName}'`
-      }, {
-        set_variable: { name: 'launcher_mode', value: 0 }
-      }],
+      to: [
+        action,
+        { set_variable: { name: 'launcher_mode', value: 0 } }
+      ],
       conditions: [
         { type: 'variable_if', name: 'launcher_mode', value: 1 }
       ]
@@ -351,6 +509,120 @@ function generateRightCommandLauncherRules() {
   }];
 }
 
+/**
+ * Generate modal mode rules (generic for all modal modes)
+ */
+function generateModalModeRules() {
+  if (!config.modalModes || config.modalModes.length === 0) {
+    return [];
+  }
+
+  const rules = [];
+
+  // Generate rules for each modal mode
+  config.modalModes.forEach((mode) => {
+    const allManipulators = [];
+    const modeVariableName = mode.description.toLowerCase().replace(/\s+/g, '_');
+
+    // Trigger: Enter the modal mode
+    const triggerManipulator = {
+      type: 'basic',
+      from: {
+        key_code: mode.triggerKey,
+        modifiers: { mandatory: mode.triggerModifiers }
+      },
+      to: [
+        {
+          set_variable: {
+            name: modeVariableName,
+            value: 1
+          }
+        }
+      ],
+      to_delayed_action: {
+        to_if_invoked: [
+          { set_variable: { name: modeVariableName, value: 0 } }
+        ]
+      },
+      parameters: {
+        'basic.to_delayed_action_delay_milliseconds': mode.timeout
+      }
+    };
+
+    // If mode has an openCommand, execute it before setting variable
+    if (mode.openCommand) {
+      triggerManipulator.to.unshift({ shell_command: mode.openCommand });
+    }
+
+    allManipulators.push(triggerManipulator);
+
+    // Action keys
+    Object.entries(mode.actions).forEach(([key, actionConfig]) => {
+      // Handle both old format (direct action) and new format (with persistent flag)
+      let actualAction, isPersistent;
+
+      if (actionConfig && typeof actionConfig === 'object' && 'action' in actionConfig) {
+        // New format: { action: ..., persistent: true/false }
+        actualAction = actionConfig.action;
+        isPersistent = actionConfig.persistent === true;
+      } else {
+        // Old format: direct action (backwards compatible)
+        actualAction = actionConfig;
+        isPersistent = false;
+      }
+
+      const manipulator = {
+        type: 'basic',
+        from: {
+          key_code: key
+        },
+        to: [toKeyAction(actualAction)],
+        conditions: [
+          { type: 'variable_if', name: modeVariableName, value: 1 }
+        ]
+      };
+
+      if (isPersistent) {
+        // Keep mode active and reset timer
+        manipulator.to_delayed_action = {
+          to_if_invoked: [
+            { set_variable: { name: modeVariableName, value: 0 } }
+          ]
+        };
+        manipulator.parameters = {
+          'basic.to_delayed_action_delay_milliseconds': mode.timeout
+        };
+      } else {
+        // Exit mode immediately
+        manipulator.to.push({ set_variable: { name: modeVariableName, value: 0 } });
+      }
+
+      allManipulators.push(manipulator);
+    });
+
+    // Escape to cancel
+    allManipulators.push({
+      type: 'basic',
+      from: {
+        key_code: 'escape'
+      },
+      to: [{
+        set_variable: { name: modeVariableName, value: 0 }
+      }],
+      conditions: [
+        { type: 'variable_if', name: modeVariableName, value: 1 }
+      ]
+    });
+
+    rules.push({
+      description: mode.description,
+      manipulators: allManipulators
+    });
+  });
+
+  return rules;
+}
+
 // ============================================================================
 // MAIN GENERATOR
 // ============================================================================
@@ -359,20 +631,71 @@ function generate() {
   console.log('🔧 Generating Karabiner config...\n');
 
   const rules = [
-    ...generateRightCommandLauncherRules(),  // Must be first for modal mode variables
+    ...generateWindowsToMacRules(),          // Device-specific key remapping (MUST be first!)
+    ...generateRightCommandLauncherRules(),  // Modal mode variables
+    ...generateModalModeRules(),             // All modal modes (notification, media, etc.)
     ...generateModifierKeyRules(),
     ...generateSystemShortcutRules(),
     ...generateSemicolonLayerRules(),
     ...generateAppSpecificRules()
   ];
 
+  // Read existing config to preserve devices and other settings
+  let existingConfig = null;
+  let existingProfile = null;
+
+  try {
+    if (fs.existsSync(OUTPUT_PATH)) {
+      const fileContent = fs.readFileSync(OUTPUT_PATH, 'utf8');
+      existingConfig = JSON.parse(fileContent);
+
+      // Find the selected profile or the first profile
+      existingProfile = existingConfig.profiles?.find(p => p.selected) || existingConfig.profiles?.[0];
+    }
+  } catch (error) {
+    console.log('⚠️  Could not read existing config, creating fresh one');
+  }
+
+  // Update or create Kinesis device entry in existing devices
+  let devices = existingProfile?.devices || [];
+
+  if (config.DEVICES.kinesis) {
+    // Find existing Kinesis entry
+    const kinesisIndex = devices.findIndex(d =>
+      d.identifiers?.vendor_id === config.DEVICES.kinesis.vendor_id &&
+      d.identifiers?.product_id === config.DEVICES.kinesis.product_id
+    );
+
+    const kinesisDevice = {
+      identifiers: {
+        is_keyboard: true,
+        product_id: config.DEVICES.kinesis.product_id,
+        vendor_id: config.DEVICES.kinesis.vendor_id
+      },
+      ignore: false,  // false = "Modify events" is enabled
+      manipulate_caps_lock_led: false,
+      simple_modifications: [],
+      disable_built_in_keyboard_if_exists: false
+    };
+
+    if (kinesisIndex >= 0) {
+      // Update existing entry, preserving any other fields Karabiner added
+      devices[kinesisIndex] = { ...devices[kinesisIndex], ...kinesisDevice };
+    } else {
+      // Add new entry
+      devices.push(kinesisDevice);
+    }
+  }
+
   const karabinerConfig = {
     profiles: [
       {
+        ...(existingProfile || {}),  // Preserve other profile settings
         complex_modifications: { rules },
-        name: 'Default profile',
+        devices: devices,
+        name: existingProfile?.name || 'Default profile',
         selected: true,
-        virtual_hid_keyboard: {
+        virtual_hid_keyboard: existingProfile?.virtual_hid_keyboard || {
           country_code: 0,
           keyboard_type_v2: 'ansi'
         }

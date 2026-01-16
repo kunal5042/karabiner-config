@@ -30,14 +30,71 @@ const APPS = {
   spotify: 'com.spotify.client',
   terminal: 'com.apple.Terminal',
   finder: 'com.apple.finder',
+  zoom: 'us.zoom.xos',
+  slack: 'com.tinyspeck.slackmacgap',
 };
 
 const BROWSERS = [APPS.chrome, APPS.firefox, APPS.safari, APPS.brave, APPS.chromium];
+
+// ============================================================================
+// DEVICE DEFINITIONS - Keyboard-specific configurations
+// ============================================================================
+
+const DEVICES = {
+  kinesis: {
+    vendor_id: 10730,   // 0x29ea
+    product_id: 32778,  // 0x800a
+    name: 'Kinesis Freestyle2 PC',
+    layout: 'windows'   // Windows layout keyboard
+  },
+  mxKeysMini: {
+    vendor_id: 1133,    // 0x046d (Logitech)
+    product_id: 45929,  // 0xb369
+    name: 'MX Keys Mini',
+    layout: 'mac'       // Mac layout keyboard
+  },
+  keyboardK850: {
+    vendor_id: 1133,    // 0x046d (Logitech)
+    product_id: 45901,  // 0xb34d
+    name: 'Keyboard K850',
+    layout: 'mac'       // Mac layout keyboard
+  },
+  logitechUSBReceiver: {
+    vendor_id: 1133,    // 0x046d (Logitech)
+    product_id: 50504,  // 0xc548
+    name: 'Logitech USB Receiver',
+    layout: 'mac'       // Mac layout keyboard (for MX Keys Mini via dongle)
+  }
+};
 
 // Script paths (relative to this file)
 const SCRIPTS = {
   popTab: './scripts/pop-tab.sh',
   spotifyLink: './scripts/spotify-copy-link.sh',
+  zoomJoinNext: './scripts/zoom-join-calendar.sh',
+  notificationClearAll: './scripts/notification-clear-all.sh',
+  notificationClickTop: './scripts/notification-click-top.sh',
+  slackLayout: './scripts/slack-popout.sh',
+  unminimizeLast: './scripts/unminimize-last.sh',
+  chatgptOpen: './scripts/chatgpt-open.sh',
+  toggleBlackCurtain: './scripts/toggle-black-curtain.sh',
+};
+
+// ============================================================================
+// WINDOWS KEYBOARD MAPPINGS - Simple key swaps for non-modifier usage
+// ============================================================================
+
+const windowsToMacMappings = {
+  description: 'Windows keyboard layout → Mac layout (for Kinesis) - Simple swaps',
+  device: DEVICES.kinesis,
+  mappings: {
+    // Right Control → Right Option (only this one, rest handled in modifierKeys)
+    rightControl: {
+      from: 'right_control',
+      to: 'right_option',
+      description: 'Right Control → Right Option'
+    }
+  }
 };
 
 // ============================================================================
@@ -65,19 +122,59 @@ const modifierKeys = {
   },
 
   // Left Command: Hold = pass through as Cmd, Tap = Spotlight (Cmd+Space)
+  // Note: For other keyboards
   leftCommand: {
     from: 'left_command',
-    hold: 'left_command',  // Pass through when held
+    hold: 'left_command',
     tap: { keyCode: 'spacebar', modifiers: ['left_command'] },
-    description: 'Open Spotlight if left_command is pressed alone'
+    description: 'Open Spotlight if left_command is pressed alone',
+    excludeDevices: [DEVICES.kinesis]  // Handled separately for Kinesis
   },
 
   // Right Command: Tap to enter launcher mode
+  // Note: For other keyboards
   rightCommand: {
     from: 'right_command',
-    hold: 'right_command',  // Pass through when held with other keys
-    description: 'Right Command tap enters launcher mode'
+    hold: 'right_command',
+    description: 'Right Command tap enters launcher mode',
+    excludeDevices: [DEVICES.kinesis]  // Handled separately for Kinesis
+  },
+
+  // Right Option: Hold = pass through as Option, Tap = Switch windows (Cmd+`)
+  // Note: For other keyboards
+  rightOption: {
+    from: 'right_option',
+    hold: 'right_option',
+    tap: { keyCode: 'grave_accent_and_tilde', modifiers: ['left_command'] },
+    description: 'Right Option tap switches windows of same app (Cmd+`)',
+    excludeDevices: [DEVICES.kinesis]  // Handled separately for Kinesis
   }
+};
+
+// ============================================================================
+// KINESIS-SPECIFIC MODIFIER KEYS - Handle Windows layout modifier behaviors
+// ============================================================================
+
+const kinesisModifierKeys = {
+  // Physical Left Alt (appears as left_option) → acts as Command with Spotlight tap
+  leftAlt: {
+    from: 'left_option',
+    hold: 'left_command',
+    tap: { keyCode: 'spacebar', modifiers: ['left_command'] },
+    description: '[Kinesis] Left Alt → Command (tap for Spotlight)',
+    onlyDevices: [DEVICES.kinesis]
+  },
+
+  // Physical Left Windows (appears as left_command) → acts as Option
+  leftWindows: {
+    from: 'left_command',
+    hold: 'left_option',
+    tap: 'left_option',
+    description: '[Kinesis] Left Windows → Option',
+    onlyDevices: [DEVICES.kinesis]
+  }
+
+  // Note: Right Alt (right_option) is handled by the launcher mode, not here
 };
 
 // ============================================================================
@@ -111,7 +208,9 @@ const semicolonLayer = {
     r: 'page_up',
     f: 'page_down',
     z: 'delete_or_backspace',
-    n: { type: 'shell', command: "osascript -e 'tell application \"System Events\" to tell process \"ControlCenter\" to click (first menu bar item of menu bar 1 whose description is \"Clock\")'" }  // Open notification center
+    q: { type: 'shell', command: SCRIPTS.toggleBlackCurtain },  // Toggle black curtain
+    x: { type: 'shell', command: 'pmset sleepnow' }  // Sleep
+    // Note: n key (open notification center) is now handled by notificationMode below
   },
 
   // With Shift (selection)
@@ -124,8 +223,8 @@ const semicolonLayer = {
     m: { keyCode: 'right_arrow', modifiers: ['left_option', 'left_shift'] }  // Select word right
   },
 
-  // Semicolon + Space = App Switcher (Cmd+Tab)
-  space: { keyCode: 'tab', modifiers: ['left_command'] }
+  // Semicolon + Space = Un-minimize last minimized window
+  space: { type: 'shell', command: SCRIPTS.unminimizeLast }
 };
 
 // ============================================================================
@@ -155,7 +254,6 @@ const hyperLayer = {
 
   // App switching
   appSwitching: {
-    o: { keyCode: 'tab', modifiers: ['left_command'] },                        // Next app
     p: { keyCode: 'grave_accent_and_tilde', modifiers: ['left_command'] },     // Next window
     b: { keyCode: 'grave_accent_and_tilde', modifiers: ['left_command', 'left_option'] }
   },
@@ -187,6 +285,16 @@ const appSpecificActions = {
       apps: [APPS.spotify],
       action: { type: 'shell', command: SCRIPTS.spotifyLink },
       description: 'Copy Spotify track link with timestamp'
+    },
+    {
+      apps: [APPS.zoom],
+      action: { type: 'shell', command: SCRIPTS.zoomJoinNext },
+      description: 'Join current/next meeting with mic and camera off'
+    },
+    {
+      apps: [APPS.slack],
+      action: { type: 'shell', command: SCRIPTS.slackLayout },
+      description: 'Pop out channels to separate windows and arrange side by side'
     }
   ],
 
@@ -207,7 +315,8 @@ const appSpecificActions = {
 
 const rightCommandLauncher = {
   triggerKey: 'right_command',
-  timeout: 5000,  // milliseconds
+  kinesisTriggerKey: 'right_option',  // For Kinesis, physical Right Alt comes as right_option
+  timeout: 2000,  // milliseconds
   description: 'Right Command Launcher Mode',
   apps: {
     f: 'Firefox',
@@ -215,11 +324,67 @@ const rightCommandLauncher = {
     t: 'Terminal',
     c: 'Google Chrome',
     i: 'IntelliJ IDEA',
-    z: 'zoom.us',
+    z: { type: 'shell', command: SCRIPTS.zoomJoinNext },
     p: 'pritunl',
-    w: 'WhatsApp'
+    w: 'WhatsApp',
+    m: 'Spotify',
+    o: 'Obsidian',
+    q: { type: 'shell', command: SCRIPTS.chatgptOpen },
+    e: { keyCode: 'spacebar', modifiers: ['left_control', 'left_command'] },
+    x: { keyCode: 'escape', modifiers: ['left_command', 'left_option'] },
+    spacebar: { keyCode: 'tab', modifiers: ['left_command'] }
   }
 };
+
+// ============================================================================
+// NOTIFICATION MODE - Modal notification control
+// ============================================================================
+
+const notificationMode = {
+  triggerKey: 'n',
+  triggerModifiers: ['right_shift'],
+  timeout: 3000,
+  description: 'Notification Control Mode',
+  openCommand: "osascript -e 'tell application \"System Events\" to tell process \"ControlCenter\" to click (first menu bar item of menu bar 1 whose description is \"Clock\")'",
+  actions: {
+    c: { action: { type: 'shell', command: SCRIPTS.notificationClearAll }, persistent: false },
+    t: { action: { type: 'shell', command: SCRIPTS.notificationClickTop }, persistent: false }
+  }
+};
+
+// ============================================================================
+// MEDIA CONTROL MODE - Modal media controls
+// ============================================================================
+
+const mediaMode = {
+  triggerKey: 'o',
+  triggerModifiers: ['shift', 'command', 'control', 'option'],
+  timeout: 1000,
+  description: 'Media Control Mode',
+  actions: {
+    spacebar: { action: 'play_or_pause', persistent: true },
+    p: { action: 'play_or_pause', persistent: true },
+    n: { action: 'fastforward', persistent: true },
+    b: { action: 'rewind', persistent: true },
+    k: { action: 'volume_increment', persistent: true },
+    j: { action: 'volume_decrement', persistent: true },
+    m: { action: 'mute', persistent: true },
+    i: { action: 'display_brightness_increment', persistent: true },  // Brightness up
+    u: { action: 'display_brightness_decrement', persistent: true },  // Brightness down
+    s: { action: { type: 'shell', command: "open -a 'Spotify'" }, persistent: false },
+    y: { action: { type: 'shell', command: "open 'https://youtube.com'" }, persistent: false },
+    l: { action: { type: 'shell', command: SCRIPTS.spotifyLink }, persistent: false }
+  }
+};
+
+// ============================================================================
+// MODAL MODES - Collection of all modal modes
+// ============================================================================
+
+const modalModes = [
+  notificationMode,
+  mediaMode
+];
 
 // ============================================================================
 // EXPORT CONFIGURATION
@@ -230,10 +395,14 @@ module.exports = {
   APPS,
   BROWSERS,
   SCRIPTS,
+  DEVICES,
+  windowsToMacMappings,
   modifierKeys,
+  kinesisModifierKeys,
   systemShortcuts,
   semicolonLayer,
   hyperLayer,
   appSpecificActions,
-  rightCommandLauncher
+  rightCommandLauncher,
+  modalModes
 };

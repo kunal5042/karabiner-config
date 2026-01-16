@@ -1,2 +1,24 @@
-node_mod*
-.idea*
+# Dependencies
+node_modules/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Compiled binaries
+scripts/black-curtain
+
+# Backup files
+*.backup.*
+
+# Logs
+*.log
+npm-debug.log*
