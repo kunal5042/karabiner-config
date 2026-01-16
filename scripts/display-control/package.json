@@ -1,0 +1,25 @@
+{
+  "name": "display-control",
+  "version": "1.0.0",
+  "description": "Interactive display control manager using m1ddc",
+  "type": "module",
+  "main": "dist/index.js",
+  "bin": {
+    "displays": "./dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "watch": "tsc --watch",
+    "start": "node dist/index.js"
+  },
+  "keywords": ["display", "monitor", "m1ddc", "brightness"],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "typescript": "^5.0.0"
+  },
+  "dependencies": {
+    "enquirer": "^2.4.1"
+  }
+}

@@ -1,0 +1,342 @@
+// ============================================================================
+// SURFINGKEYS CONFIGURATION - Premium Light Theme + Video Site Fullscreen
+// ============================================================================
+
+// Set premium light theme
+settings.theme = `
+.sk_theme {
+    font-family: 'Google Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-size: 14px;
+    background: #ffffff;
+    color: #202124;
+}
+
+#sk_omnibar {
+    background: #ffffff;
+    border: 1px solid #dadce0;
+    border-radius: 24px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+#sk_omnibarSearchArea input {
+    background: #ffffff;
+    border: none;
+    color: #202124;
+    padding: 14px 20px;
+    font-size: 16px;
+    font-weight: 400;
+    margin: 8px;
+}
+
+#sk_omnibarSearchArea input:focus {
+    outline: none;
+}
+
+#sk_omnibarSearchArea input::placeholder {
+    color: #5f6368;
+}
+
+#sk_omnibarSearchResult {
+    background: #ffffff;
+    margin: 0 8px 8px;
+}
+
+#sk_omnibarSearchResult ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+#sk_omnibarSearchResult ul li {
+    padding: 12px 20px;
+    border-bottom: 1px solid #f1f3f4;
+    cursor: pointer;
+}
+
+#sk_omnibarSearchResult ul li:last-child {
+    border-bottom: none;
+}
+
+#sk_omnibarSearchResult ul li.focused {
+    background: linear-gradient(90deg, #e8f0fe 0%, #f8f9fa 100%);
+    border-left: 4px solid #1a73e8;
+    padding-left: 16px;
+}
+
+#sk_omnibarSearchResult ul li:hover:not(.focused) {
+    background: #f8f9fa;
+}
+
+.sk_theme .url {
+    color: #1a73e8;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.sk_theme .annotation {
+    color: #34a853;
+    font-size: 12px;
+    font-weight: 600;
+    background: #e6f4ea;
+    padding: 2px 8px;
+    border-radius: 12px;
+    margin-left: 8px;
+}
+
+.sk_theme .omnibar_highlight {
+    color: #ea4335;
+    font-weight: 700;
+    background: #fce8e6;
+    padding: 2px 4px;
+    border-radius: 4px;
+}
+
+.sk_theme .omnibar_timestamp {
+    color: #fbbc04;
+    font-size: 12px;
+    font-weight: 600;
+    background: #fef7e0;
+    padding: 2px 8px;
+    border-radius: 12px;
+    margin-left: 6px;
+}
+
+.sk_theme .omnibar_visitcount {
+    color: #34a853;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.sk_theme .omnibar_folder {
+    color: #8e44ad;
+    font-weight: 600;
+}
+
+.sk_theme tbody {
+    color: #202124;
+}
+
+#sk_status {
+    font-size: 15px;
+    font-weight: 500;
+    background: #ffffff;
+    border: 2px solid #dadce0;
+    border-radius: 16px;
+    padding: 10px 18px;
+    color: #1a73e8;
+    box-shadow: 0 2px 12px rgba(26, 115, 232, 0.15);
+}
+
+#sk_find {
+    font-size: 15px;
+    font-weight: 500;
+    background: #ffffff;
+    border: 2px solid #dadce0;
+    border-radius: 16px;
+    padding: 10px 18px;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
+}
+
+#sk_find input {
+    background: #f8f9fa;
+    border: none;
+    border-radius: 8px;
+    color: #202124;
+    padding: 6px 12px;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+#sk_find input:focus {
+    outline: 2px solid #1a73e8;
+    outline-offset: 2px;
+}
+
+#sk_hints .begin {
+    color: #ffffff;
+    background: linear-gradient(135deg, #ea4335 0%, #fbbc04 50%, #34a853 100%);
+    border: none;
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-weight: 800;
+    font-size: 13px;
+    letter-spacing: 0.5px;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+    box-shadow: 0 3px 12px rgba(234, 67, 53, 0.4);
+}
+
+#sk_banner {
+    background: linear-gradient(135deg, #1a73e8 0%, #4285f4 100%);
+    border: none;
+    border-radius: 16px;
+    padding: 14px 22px;
+    font-size: 15px;
+    font-weight: 600;
+    color: #ffffff;
+    box-shadow: 0 4px 20px rgba(26, 115, 232, 0.35);
+}
+
+#sk_popup {
+    background: #ffffff;
+    border: 2px solid #dadce0;
+    border-radius: 20px;
+    padding: 24px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
+    color: #202124;
+}
+
+#sk_popup h1, #sk_popup h2 {
+    color: #1a73e8;
+    font-weight: 600;
+}
+
+.sk_theme::-webkit-scrollbar {
+    width: 12px;
+}
+
+.sk_theme::-webkit-scrollbar-track {
+    background: #f8f9fa;
+    border-radius: 10px;
+}
+
+.sk_theme::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, #4285f4 0%, #1a73e8 100%);
+    border-radius: 10px;
+    border: 2px solid #ffffff;
+}
+
+.sk_theme::-webkit-scrollbar-thumb:hover {
+    background: linear-gradient(180deg, #5a95f5 0%, #2b7de9 100%);
+}
+
+.sk_theme #sk_visual {
+    background: rgba(66, 133, 244, 0.15);
+    border: 2px solid #4285f4;
+}
+
+.sk_theme kbd {
+    background: linear-gradient(180deg, #ffffff, #f1f3f4);
+    border: 1px solid #dadce0;
+    border-bottom: 3px solid #1a73e8;
+    border-radius: 6px;
+    padding: 3px 8px;
+    font-family: 'Google Sans Mono', 'SF Mono', monospace;
+    font-size: 12px;
+    font-weight: 700;
+    color: #1a73e8;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+`;
+
+// ============================================================================
+// VIDEO SITES - F key fullscreen override
+// ============================================================================
+
+// YouTube - F for fullscreen
+api.mapkey('f', 'Fullscreen video', function() {
+    var fullscreenBtn = document.querySelector('.ytp-fullscreen-button');
+    if (fullscreenBtn) {
+        fullscreenBtn.click();
+    } else {
+        var video = document.querySelector('video');
+        if (video) {
+            if (video.requestFullscreen) {
+                video.requestFullscreen();
+            } else if (video.webkitRequestFullscreen) {
+                video.webkitRequestFullscreen();
+            }
+        }
+    }
+}, {domain: /youtube\.com/i});
+
+// Netflix - F for fullscreen
+api.mapkey('f', 'Fullscreen video', function() {
+    var fullscreenBtn = document.querySelector('[aria-label="Full screen"]') ||
+                       document.querySelector('button[data-uia="control-fullscreen-enter"]');
+    if (fullscreenBtn) {
+        fullscreenBtn.click();
+    } else {
+        var video = document.querySelector('video');
+        if (video && video.requestFullscreen) {
+            video.requestFullscreen();
+        }
+    }
+}, {domain: /netflix\.com/i});
+
+// Hotstar - F for fullscreen
+api.mapkey('f', 'Fullscreen video', function() {
+    var fullscreenBtn = document.querySelector('[data-test-id="fullscreen-button"]') ||
+                       document.querySelector('.fullscreen-icon');
+    if (fullscreenBtn) {
+        fullscreenBtn.click();
+    } else {
+        var video = document.querySelector('video');
+        if (video && video.requestFullscreen) {
+            video.requestFullscreen();
+        }
+    }
+}, {domain: /hotstar\.com/i});
+
+// Prime Video - F for fullscreen
+api.mapkey('f', 'Fullscreen video', function() {
+    var fullscreenBtn = document.querySelector('[aria-label="Fullscreen"]');
+    if (fullscreenBtn) {
+        fullscreenBtn.click();
+    } else {
+        var video = document.querySelector('video');
+        if (video && video.requestFullscreen) {
+            video.requestFullscreen();
+        }
+    }
+}, {domain: /primevideo\.com|amazon\.com/i});
+
+
+// ============================================================================
+// SEARCH ALIASES - Quick search from omnibar
+// ============================================================================
+
+// ChatGPT - type 'oc your question' in omnibar
+api.addSearchAlias('c', 'chatgpt', 'https://chatgpt.com/?q=');
+
+// Perplexity - type 'op your question' in omnibar
+api.addSearchAlias('p', 'perplexity', 'https://www.perplexity.ai/search?q=');
+
+// Amazon - type 'oa your query' in omnibar
+api.addSearchAlias('a', 'amazon', 'https://www.amazon.in/s?k=');
+
+// Flipkart - type 'of your query' in omnibar
+api.addSearchAlias('f', 'flipkart', 'https://www.flipkart.com/search?q=');
+
+// Google Drive - type 'od your query' in omnibar
+api.addSearchAlias('d', 'drive', 'https://drive.google.com/drive/search?q=');
+
+// Reddit - type 'or your query' in omnibar
+api.addSearchAlias('r', 'reddit', 'https://www.reddit.com/search/?q=');
+
+// Jira - type 'oj your query' in omnibar
+api.addSearchAlias('j', 'jira', 'https://toasttab.atlassian.net/issues/?jql=text~');
+
+// Confluence - type 'ok your query' in omnibar
+api.addSearchAlias('k', 'confluence', 'https://toasttab.atlassian.net/wiki/search?text=');
+
+// Google Images - type 'oi your query' in omnibar
+api.addSearchAlias('i', 'images', 'https://www.google.com/search?tbm=isch&q=');
+
+// ============================================================================
+// HOTSTAR - Auto-play continue watching
+// ============================================================================
+
+// Map 'gh' to continue watching on Hotstar homepage
+api.mapkey('gh', 'Play latest from continue watching', function() {
+    // Find continue watching section and click first item
+    var continueWatching = document.querySelector('[data-test-id="continue-watching"] a') ||
+                          document.querySelector('.continue-watching a') ||
+                          document.querySelector('[class*="continue"] [class*="card"] a') ||
+                          document.querySelector('[class*="rail"] a');
+
+    if (continueWatching) {
+        continueWatching.click();
+    } else {
+        Front.showBanner('Continue watching section not found');
+    }
+}, {domain: /hotstar\.com/i});
